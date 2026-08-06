@@ -16,7 +16,6 @@
       --cc-color: #eccc68;
       --vsys-color: #00d2d3;
       --vbat-color: #2ed573;
-      --data-color: #ffa502;
     }
 
     * {
@@ -55,7 +54,7 @@
     /* لوحة التحكم والتشغيل */
     .controls {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       margin-bottom: 20px;
       flex-wrap: wrap;
       justify-content: center;
@@ -65,7 +64,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border-color);
       color: var(--text-main);
-      padding: 10px 18px;
+      padding: 10px 16px;
       border-radius: 8px;
       cursor: pointer;
       font-weight: 600;
@@ -175,7 +174,7 @@
       border: 1px solid #1c2638;
       border-radius: 8px;
       padding: 10px;
-      height: 220px;
+      height: 230px;
       overflow-y: auto;
       font-family: 'Courier New', Courier, monospace;
       font-size: 11px;
@@ -248,10 +247,7 @@
       stroke: #25334d;
       stroke-width: 1.5;
       rx: 6;
-    }
-
-    .glow-effect {
-      filter: drop-shadow(0 0 8px currentColor);
+      transition: fill 0.3s;
     }
   </style>
 </head>
@@ -264,11 +260,11 @@
 
   <!-- لوحة التحكم في مراحل الشحن -->
   <div class="controls">
-    <button class="btn active" id="btn-step0" onclick="setStage(0)">1. الانتظار (قبل التوصيل)</button>
+    <button class="btn active" id="btn-step0" onclick="setStage(0)">1. غير متصل (الانتظار)</button>
     <button class="btn" id="btn-step1" onclick="setStage(1)">2. توصيل الشاحن (VBUS 5V)</button>
     <button class="btn" id="btn-step2" onclick="setStage(2)">3. بدء الشحن العادي (VSYS + VBAT)</button>
-    <button class="btn" id="btn-step3" onclick="setStage(3)">4. بدء تفاوض الشحن السريع (PD / CC)</button>
-    <button class="btn" id="btn-step4" onclick="setStage(4)">5. الشحن السريع المباشر (VBUS 9V)</button>
+    <button class="btn" id="btn-step3" onclick="setStage(3)">4. تفاوض الشحن السريع (PD / CC)</button>
+    <button class="btn" id="btn-step4" onclick="setStage(4)">5. الشحن السريع المباشر (9V Direct)</button>
     <button class="btn" onclick="autoPlay()"><span id="play-icon">▶</span> تشغيل تلقائي متسلسل</button>
   </div>
 
@@ -277,7 +273,6 @@
     <div class="canvas-container">
       <svg viewBox="0 0 850 500">
         <defs>
-          <!-- أسهم اتجاه التيار -->
           <marker id="arrow-vbus" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
             <path d="M 0 0 L 10 5 L 0 10 z" fill="#ff4757"/>
           </marker>
@@ -294,14 +289,14 @@
 
         <!-- 1. الشاحن الخارجي (USB PD Charger) -->
         <g transform="translate(30, 160)">
-          <rect class="chip" width="110" height="180" stroke="#ff4757"/>
+          <rect id="charger-box-bg" class="chip" width="110" height="180" stroke="#ff4757"/>
           <text x="55" y="30" fill="#ffffff" font-size="12" font-weight="bold" text-anchor="middle">شاحن ذكي</text>
           <text x="55" y="48" fill="#8492a6" font-size="10" text-anchor="middle">USB-PD / QC</text>
 
-          <!-- شاشة جهد الشاحن -->
-          <rect x="15" y="70" width="80" height="40" fill="#000" rx="4" stroke="#2c3a5e"/>
-          <text id="charger-display-v" x="55" y="88" fill="#ff4757" font-size="12" font-family="monospace" text-anchor="middle">0.0V</text>
-          <text id="charger-display-mode" x="55" y="102" fill="#8492a6" font-size="9" text-anchor="middle">غير متصل</text>
+          <!-- شاشة جهد الشاحن داخل الرسم -->
+          <rect x="10" y="70" width="90" height="45" fill="#000" rx="4" stroke="#2c3a5e"/>
+          <text id="charger-display-v" x="55" y="90" fill="#ff4757" font-size="13" font-weight="bold" font-family="monospace" text-anchor="middle">0.0V</text>
+          <text id="charger-display-mode" x="55" y="106" fill="#8492a6" font-size="9" text-anchor="middle">غير متصل</text>
         </g>
 
         <!-- 2. منفذ الشحن USB Type-C -->
@@ -323,22 +318,18 @@
           <text x="110" y="25" fill="#54a0ff" font-size="13" font-weight="bold" text-anchor="middle">IF_PMIC (SM5714)</text>
 
           <!-- الكتل الداخلية للآيسي -->
-          <!-- بلوك كاشف الجهد -->
-          <rect class="chip-internal-block" x="15" y="40" width="85" height="45"/>
+          <rect class="chip-internal-block" id="vbus-detect-block" x="15" y="40" width="85" height="45"/>
           <text x="57" y="60" fill="#ffffff" font-size="9" text-anchor="middle">VBUS DETECT</text>
           <text x="57" y="73" fill="#8492a6" font-size="8" text-anchor="middle">كاشف الدخل</text>
 
-          <!-- منطق التفاوض PD Logic -->
-          <rect class="chip-internal-block" x="15" y="95" width="85" height="55" id="pd-logic-block"/>
+          <rect class="chip-internal-block" id="pd-logic-block" x="15" y="95" width="85" height="55"/>
           <text x="57" y="115" fill="#eccc68" font-size="9" font-weight="bold" text-anchor="middle">CC / PD PHY</text>
           <text x="57" y="130" fill="#8492a6" font-size="8" text-anchor="middle">منطق التفاوض</text>
 
-          <!-- منظم الشحن Buck Converter -->
-          <rect class="chip-internal-block" x="115" y="40" width="90" height="110"/>
+          <rect class="chip-internal-block" id="buck-block" x="115" y="40" width="90" height="110"/>
           <text x="160" y="85" fill="#00d2d3" font-size="10" font-weight="bold" text-anchor="middle">BUCK</text>
           <text x="160" y="100" fill="#00d2d3" font-size="10" font-weight="bold" text-anchor="middle">CONVERTER</text>
 
-          <!-- مصفوفة مفاتيح التوجيه SW -->
           <rect class="chip-internal-block" x="15" y="160" width="190" height="55"/>
           <text x="105" y="185" fill="#2ed573" font-size="10" text-anchor="middle">POWER PATH & CHARGE PUMP</text>
           <text x="105" y="200" fill="#8492a6" font-size="8" text-anchor="middle">إدارة مسارات الشحن والبطارية</text>
@@ -346,7 +337,7 @@
 
         <!-- 5. آيسي الشحن السريع المباشر (HL7132) -->
         <g transform="translate(410, 350)">
-          <rect class="chip" width="220" height="110" stroke="#ff007f"/>
+          <rect class="chip" id="hl7132-block" width="220" height="110" stroke="#ff007f"/>
           <text x="110" y="25" fill="#ff007f" font-size="12" font-weight="bold" text-anchor="middle">DIRECT CHARGER (HL7132)</text>
 
           <rect class="chip-internal-block" x="20" y="40" width="180" height="55"/>
@@ -364,48 +355,43 @@
         <g transform="translate(710, 280)">
           <rect class="chip" width="110" height="180" stroke="#2ed573"/>
           <text x="55" y="30" fill="#2ed573" font-size="13" font-weight="bold" text-anchor="middle">BATTERY</text>
-          <text id="battery-status-text" x="55" y="50" fill="#8492a6" font-size="10" text-anchor="middle">3.8V - 50%</text>
+          <text id="battery-status-text" x="55" y="50" fill="#8492a6" font-size="10" text-anchor="middle">3.7V - 45%</text>
 
-          <!-- مؤشر مستوى الشحن -->
           <rect x="25" y="70" width="60" height="90" fill="#000" rx="6" stroke="#2c3a5e"/>
           <rect id="battery-level-bar" x="29" y="115" width="52" height="41" fill="#2ed573" rx="3"/>
         </g>
 
-        <!-- ================= المسارات المتحركة (SVG Paths) ================= -->
+        <!-- ================= المسارات المتحركة ================= -->
 
-        <!-- 1. VBUS Line (الشاحن -> Type-C -> OVP -> IF_PMIC) -->
-        <!-- خلفية المسار -->
+        <!-- VBUS Base Line -->
         <path class="wire-base" d="M 140 210 L 190 210 M 250 210 L 290 210 M 325 140 L 325 110 L 410 110" stroke="#ff4757"/>
-        <!-- مسار الشحن العادي 5V -->
+        <!-- مسار VBUS 5V -->
         <path id="wire-vbus-5v" class="wire-active" d="M 140 210 L 190 210 M 250 210 L 290 165 L 360 165 L 410 110" stroke="#ff4757" marker-end="url(#arrow-vbus)"/>
-        <!-- مسار الشحن السريع المباشر 9V -->
+        <!-- مسار VBUS 9V الشحن السريع المباشر -->
         <path id="wire-vbus-fast" class="wire-active" d="M 140 210 L 190 210 M 250 210 L 290 165 L 340 165 L 340 405 L 410 405" stroke="#ff007f" marker-end="url(#arrow-fast)"/>
 
-        <!-- 2. CC1 / CC2 Data Lines (Type-C -> PD Logic) -->
+        <!-- CC Lines -->
         <path class="wire-base" d="M 250 250 L 425 250 M 425 250 L 425 200" stroke="#eccc68"/>
         <path id="wire-cc" class="wire-signal" d="M 250 250 L 425 250 L 425 200" stroke="#eccc68"/>
-        <!-- خط التفاوض المباشر للعودة إلى الشاحن -->
         <path id="wire-cc-back" class="wire-signal" d="M 425 200 L 250 250 L 140 250" stroke="#eccc68"/>
 
-        <!-- 3. VSYS Line (SM5714 Buck -> VSYS) -->
+        <!-- VSYS Line -->
         <path class="wire-base" d="M 630 120 L 710 120" stroke="#00d2d3"/>
         <path id="wire-vsys" class="wire-active" d="M 630 120 L 710 120" stroke="#00d2d3" marker-end="url(#arrow-vsys)"/>
 
-        <!-- 4. VBAT Normal Line (SM5714 -> Battery) -->
+        <!-- VBAT Normal Line -->
         <path class="wire-base" d="M 630 250 L 670 250 L 670 340 L 710 340" stroke="#2ed573"/>
         <path id="wire-vbat-normal" class="wire-active" d="M 630 250 L 670 250 L 670 340 L 710 340" stroke="#2ed573" marker-end="url(#arrow-vbat)"/>
 
-        <!-- 5. VBAT Fast Line (HL7132 -> Battery) -->
+        <!-- VBAT Fast Line -->
         <path class="wire-base" d="M 630 405 L 670 405 L 670 360 L 710 360" stroke="#ff007f"/>
         <path id="wire-vbat-fast" class="wire-active" d="M 630 405 L 670 405 L 670 360 L 710 360" stroke="#ff007f" marker-end="url(#arrow-fast)"/>
 
       </svg>
     </div>
 
-    <!-- اللوحة الجانبية لمراقبة البيانات والتحليل -->
+    <!-- اللوحة الجانبية -->
     <div class="sidebar">
-      
-      <!-- شاشة القياسات الفنية -->
       <div class="panel-box">
         <h3>شاشات القياس اللحظية</h3>
         <div class="metrics-grid">
@@ -419,7 +405,7 @@
           </div>
           <div class="metric-card">
             <div class="metric-label">جهد النظام VSYS</div>
-            <div class="metric-value" id="val-vsys">0.0 V</div>
+            <div class="metric-value" id="val-vsys">3.7 V</div>
           </div>
           <div class="metric-card">
             <div class="metric-label">قدرة الشحن Power</div>
@@ -428,29 +414,27 @@
         </div>
       </div>
 
-      <!-- سجل عمليات الآيسي -->
       <div class="panel-box" style="flex-grow: 1; display: flex; flex-direction: column;">
         <h3>سجل الفعاليات داخل الآيسي (Log)</h3>
-        <div class="log-terminal" id="log-box">
-          <div class="log-entry info">[SYSTEM] الجهاز في وضع الانتظار. لم يتم توصيل الشاحن...</div>
-        </div>
+        <div class="log-terminal" id="log-box"></div>
       </div>
-
     </div>
   </div>
 
   <script>
-    // متغيرات الحالة
     let currentStage = 0;
     let autoPlayTimer = null;
 
-    // عناصر واجهة المستخدم
+    // عناصر القراءة الجانبية
     const elVbus = document.getElementById('val-vbus');
     const elIbat = document.getElementById('val-ibat');
     const elVsys = document.getElementById('val-vsys');
     const elPower = document.getElementById('val-power');
+
+    // عناصر الشاحن والبطارية داخل الرسم
     const elChargerV = document.getElementById('charger-display-v');
     const elChargerMode = document.getElementById('charger-display-mode');
+    const elChargerBox = document.getElementById('charger-box-bg');
     const elLogBox = document.getElementById('log-box');
     const elBatBar = document.getElementById('battery-level-bar');
     const elBatText = document.getElementById('battery-status-text');
@@ -463,7 +447,11 @@
     const wVsys = document.getElementById('wire-vsys');
     const wVbatNormal = document.getElementById('wire-vbat-normal');
     const wVbatFast = document.getElementById('wire-vbat-fast');
+
+    // بلوكات الآيسي
+    const vbusDetectBlock = document.getElementById('vbus-detect-block');
     const pdBlock = document.getElementById('pd-logic-block');
+    const buckBlock = document.getElementById('buck-block');
 
     function addLog(text, type = 'info') {
       const entry = document.createElement('div');
@@ -482,7 +470,10 @@
       wVsys.style.opacity = '0';
       wVbatNormal.style.opacity = '0';
       wVbatFast.style.opacity = '0';
+
+      vbusDetectBlock.style.fill = '#0d1321';
       pdBlock.style.fill = '#0d1321';
+      buckBlock.style.fill = '#0d1321';
     }
 
     function updateButtons(stage) {
@@ -501,96 +492,113 @@
       resetWires();
 
       switch(stage) {
-        case 0: // الانتظار
+        case 0: // الشاحن غير متصل
+          elChargerV.innerText = '0.0V';
+          elChargerMode.innerText = 'غير متصل';
+          elChargerV.style.fill = '#8492a6';
+          elChargerBox.setAttribute('stroke', '#2c3a5e');
+
           elVbus.innerText = '0.0 V';
           elIbat.innerText = '0.0 A';
           elVsys.innerText = '3.7 V (Bat)';
           elPower.innerText = '0.0 W';
-          elChargerV.innerText = '0.0V';
-          elChargerMode.innerText = 'غير متصل';
-          elChargerV.style.color = '#ff4757';
+
           elBatBar.setAttribute('height', '40');
           elBatBar.setAttribute('y', '115');
           elBatText.innerText = '3.7V - 45%';
-          addLog("تم فصل الشاحن. الآيسي يتوقف عن استقبال الطاقة.", "warn");
+          addLog("حالة الانتظار: الشاحن غير متصل. يعمل الجهاز على جهد البطارية VBAT لتغذية VSYS.", "info");
           break;
 
-        case 1: // توصيل الشاحن (VBUS Inserted)
+        case 1: // توصيل فيشة الشاحن 5V
+          elChargerV.innerText = '5.0V';
+          elChargerMode.innerText = 'متصل (VBUS 5V)';
+          elChargerV.style.fill = '#ff4757';
+          elChargerBox.setAttribute('stroke', '#ff4757');
+
           elVbus.innerText = '5.0 V';
           elIbat.innerText = '0.1 A';
           elVsys.innerText = '3.8 V';
           elPower.innerText = '0.5 W';
-          elChargerV.innerText = '5.0V';
-          elChargerMode.innerText = 'Standard VBUS';
-          elChargerV.style.color = '#ff4757';
-          
+
           wVbus5v.style.opacity = '1';
-          
-          addLog("مرحلة 1: ادخال فيشة الشاحن. ارتفع جهد VBUS إلى 5V ثابت.", "info");
-          addLog("دائرة VBUS DETECT داخل الآيسي تشعر بوجود VBUS وتفحص مستوى الجهد عبر OVP.", "info");
+          vbusDetectBlock.style.fill = '#2c3a5e';
+
+          addLog("مرحلة 1: ادخال فيشة الشاحن. ارتفع جهد VBUS إلى 5V ثابت.", "warn");
+          addLog("شعر دائرة VBUS DETECT و OVP بوجود الفولت وجاري التأكد من سلامة الجهد.", "warn");
           break;
 
-        case 2: // بدء الشحن العادي (Normal Charge 5V)
+        case 2: // بدء الشحن العادي
+          elChargerV.innerText = '5.0V';
+          elChargerMode.innerText = 'شحن عادي (1.5A)';
+          elChargerV.style.fill = '#ff4757';
+          elChargerBox.setAttribute('stroke', '#ff4757');
+
           elVbus.innerText = '5.0 V';
           elIbat.innerText = '1.5 A';
-          elVsys.innerText = '4.1 V';
+          elVsys.innerText = '4.0 V';
           elPower.innerText = '7.5 W';
-          elChargerV.innerText = '5.0V';
-          elChargerMode.innerText = '5V Standard CHG';
-          
+
           wVbus5v.style.opacity = '1';
           wVsys.style.opacity = '1';
           wVbatNormal.style.opacity = '1';
+
+          vbusDetectBlock.style.fill = '#1c2d42';
+          buckBlock.style.fill = '#004243';
 
           elBatBar.setAttribute('height', '55');
           elBatBar.setAttribute('y', '100');
           elBatText.innerText = '3.9V - 55% (جاري الشحن)';
 
-          addLog("مرحلة 2: تفاعلت دائرة Buck Converter داخل SM5714.", "success");
-          addLog("تم خفض الجهد وتوليد جهد النظام الرئيسي VSYS (3.8V-4.2V) لتغذية البوردة.", "success");
-          addLog("بدأ تيار الشحن العادي التدفق إلى البطارية عبر خط VBAT بقدرة 7.5W.", "success");
+          addLog("مرحلة 2: بدأ الشحن العادي عبر دائرة BUCK CONVERTER داخل SM5714.", "success");
+          addLog("تم توليد جهد النظام VSYS وتمرير تيار الشحن VBAT للبطارية بقدرة 7.5W.", "success");
           break;
 
-        case 3: // بدء تفاوض الشحن السريع (PD Negotiation)
+        case 3: // بدء تفاوض الشحن السريع
+          elChargerV.innerText = '5.0V';
+          elChargerMode.innerText = 'تفاوض PD جارٍ...';
+          elChargerV.style.fill = '#eccc68';
+          elChargerBox.setAttribute('stroke', '#eccc68');
+
           elVbus.innerText = '5.0 V';
           elIbat.innerText = '1.0 A';
-          elVsys.innerText = '4.1 V';
+          elVsys.innerText = '4.0 V';
           elPower.innerText = '5.0 W';
-          elChargerV.innerText = '5.0V (PD Reg)';
-          
+
           wVbus5v.style.opacity = '1';
           wVsys.style.opacity = '1';
           wCc.style.opacity = '1';
           wCcBack.style.opacity = '1';
-          pdBlock.style.fill = '#3d3100';
 
-          addLog("مرحلة 3: بدء البروتوكول! ارسل آيسي SM5714 نبضات رقمية عبر خطوط CC1/CC2.", "warn");
-          addLog("الآيسي يستجوب الشاحن الخارجي (USB-PD Handshake): هل تدعم الشحن السريع؟", "warn");
-          addLog("الشاحن يرد عبر خط الـ CC بملف الإمكانيات (Source Capabilities: 9V/2A, 12V/1.5A).", "warn");
+          pdBlock.style.fill = '#423800';
+
+          addLog("مرحلة 3: أرسل بلوك CC/PD PHY نبضات عبر خطوط CC للتعرف على قدرة الشاحن.", "warn");
+          addLog("يرد الشاحن بملف الطاقة المتوفر (PD Profile) للاتفاق على طلب 9V.", "warn");
           break;
 
-        case 4: // بدء الشحن السريع المباشر (Direct Fast Charging)
-          elVbus.innerText = '9.1 V';
+        case 4: // الشحن السريع المباشر 9V
+          elChargerV.innerText = '9.0V';
+          elChargerMode.innerText = 'شحن سريع (9V PD)';
+          elChargerV.style.fill = '#ff007f';
+          elChargerBox.setAttribute('stroke', '#ff007f');
+
+          elVbus.innerText = '9.0 V';
           elIbat.innerText = '2.5 A';
           elVsys.innerText = '4.2 V';
           elPower.innerText = '22.5 W';
-          elChargerV.innerText = '9.0V PD';
-          elChargerMode.innerText = 'Fast Charge Active';
-          elChargerV.style.color = '#ff007f';
 
           wVbusFast.style.opacity = '1';
           wVsys.style.opacity = '1';
           wVbatFast.style.opacity = '1';
           wCc.style.opacity = '1';
+
           pdBlock.style.fill = '#004225';
 
           elBatBar.setAttribute('height', '75');
           elBatBar.setAttribute('y', '80');
           elBatText.innerText = '4.2V - 75% (شحن سريع جدًا)';
 
-          addLog("مرحلة 4: اكتمل التفاوض بنجاح! رفع الشاحن جهد VBUS إلى 9V.", "fast");
-          addLog("قام آيسي SM5714 بتوجيه الجهد العالي مباشر إلى آيسي HL7132 (Direct Charger).", "fast");
-          addLog("تم تفعيل الشحن السريع المباشر (Bypass Mode) لتقليل السخونة وتمرير 2.5A للبطارية!", "fast");
+          addLog("مرحلة 4: تم قبول التفاوض! رفع الشاحن الخارجي الفولت إلى 9V.", "fast");
+          addLog("تم تحويل المسار إلى آيسي HL7132 المباشر لشحن البطارية بقدرة 22.5W وبأقل سخونة.", "fast");
           break;
       }
     }
@@ -611,8 +619,13 @@
       autoPlayTimer = setInterval(() => {
         step = (step + 1) % 5;
         setStage(step);
-      }, 3500);
+      }, 4000);
     }
+
+    // تشغيل المرحلة الأولى فور تحميل الصفحة
+    window.onload = () => {
+      setStage(0);
+    };
   </script>
 </body>
 </html>
