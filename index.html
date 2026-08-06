@@ -260,11 +260,11 @@
 
   <!-- لوحة التحكم في مراحل الشحن -->
   <div class="controls">
-    <button class="btn active" id="btn-step0" onclick="setStage(0)">1. غير متصل (الانتظار)</button>
+    <button class="btn active" id="btn-step0" onclick="setStage(0)">1. الانتظار (قبل التوصيل)</button>
     <button class="btn" id="btn-step1" onclick="setStage(1)">2. توصيل الشاحن (VBUS 5V)</button>
     <button class="btn" id="btn-step2" onclick="setStage(2)">3. بدء الشحن العادي (VSYS + VBAT)</button>
-    <button class="btn" id="btn-step3" onclick="setStage(3)">4. تفاوض الشحن السريع (PD / CC)</button>
-    <button class="btn" id="btn-step4" onclick="setStage(4)">5. الشحن السريع المباشر (9V Direct)</button>
+    <button class="btn" id="btn-step3" onclick="setStage(3)">4. بدء تفاوض الشحن السريع (PD / CC)</button>
+    <button class="btn" id="btn-step4" onclick="setStage(4)">5. الشحن السريع المباشر (VBUS 9V)</button>
     <button class="btn" onclick="autoPlay()"><span id="play-icon">▶</span> تشغيل تلقائي متسلسل</button>
   </div>
 
@@ -457,7 +457,8 @@
       const entry = document.createElement('div');
       entry.className = `log-entry ${type}`;
       const time = new Date().toLocaleTimeString('ar-EG', { hour12: false, minute: '2-digit', second: '2-digit' });
-      entry.innerText = `[${time}] ${text}`;
+      // استخدام textContent لضمان التوافقية
+      entry.textContent = `[${time}] ${text}`;
       elLogBox.appendChild(entry);
       elLogBox.scrollTop = elLogBox.scrollHeight;
     }
@@ -493,32 +494,32 @@
 
       switch(stage) {
         case 0: // الشاحن غير متصل
-          elChargerV.innerText = '0.0V';
-          elChargerMode.innerText = 'غير متصل';
+          elChargerV.textContent = '0.0V';
+          elChargerMode.textContent = 'غير متصل';
           elChargerV.style.fill = '#8492a6';
           elChargerBox.setAttribute('stroke', '#2c3a5e');
 
-          elVbus.innerText = '0.0 V';
-          elIbat.innerText = '0.0 A';
-          elVsys.innerText = '3.7 V (Bat)';
-          elPower.innerText = '0.0 W';
+          elVbus.textContent = '0.0 V';
+          elIbat.textContent = '0.0 A';
+          elVsys.textContent = '3.7 V (Bat)';
+          elPower.textContent = '0.0 W';
 
           elBatBar.setAttribute('height', '40');
           elBatBar.setAttribute('y', '115');
-          elBatText.innerText = '3.7V - 45%';
+          elBatText.textContent = '3.7V - 45%';
           addLog("حالة الانتظار: الشاحن غير متصل. يعمل الجهاز على جهد البطارية VBAT لتغذية VSYS.", "info");
           break;
 
         case 1: // توصيل فيشة الشاحن 5V
-          elChargerV.innerText = '5.0V';
-          elChargerMode.innerText = 'متصل (VBUS 5V)';
+          elChargerV.textContent = '5.0V';
+          elChargerMode.textContent = 'متصل (VBUS 5V)';
           elChargerV.style.fill = '#ff4757';
           elChargerBox.setAttribute('stroke', '#ff4757');
 
-          elVbus.innerText = '5.0 V';
-          elIbat.innerText = '0.1 A';
-          elVsys.innerText = '3.8 V';
-          elPower.innerText = '0.5 W';
+          elVbus.textContent = '5.0 V';
+          elIbat.textContent = '0.1 A';
+          elVsys.textContent = '3.8 V';
+          elPower.textContent = '0.5 W';
 
           wVbus5v.style.opacity = '1';
           vbusDetectBlock.style.fill = '#2c3a5e';
@@ -528,15 +529,15 @@
           break;
 
         case 2: // بدء الشحن العادي
-          elChargerV.innerText = '5.0V';
-          elChargerMode.innerText = 'شحن عادي (1.5A)';
+          elChargerV.textContent = '5.0V';
+          elChargerMode.textContent = 'شحن عادي (1.5A)';
           elChargerV.style.fill = '#ff4757';
           elChargerBox.setAttribute('stroke', '#ff4757');
 
-          elVbus.innerText = '5.0 V';
-          elIbat.innerText = '1.5 A';
-          elVsys.innerText = '4.0 V';
-          elPower.innerText = '7.5 W';
+          elVbus.textContent = '5.0 V';
+          elIbat.textContent = '1.5 A';
+          elVsys.textContent = '4.0 V';
+          elPower.textContent = '7.5 W';
 
           wVbus5v.style.opacity = '1';
           wVsys.style.opacity = '1';
@@ -547,22 +548,22 @@
 
           elBatBar.setAttribute('height', '55');
           elBatBar.setAttribute('y', '100');
-          elBatText.innerText = '3.9V - 55% (جاري الشحن)';
+          elBatText.textContent = '3.9V - 55% (جاري الشحن)';
 
           addLog("مرحلة 2: بدأ الشحن العادي عبر دائرة BUCK CONVERTER داخل SM5714.", "success");
           addLog("تم توليد جهد النظام VSYS وتمرير تيار الشحن VBAT للبطارية بقدرة 7.5W.", "success");
           break;
 
         case 3: // بدء تفاوض الشحن السريع
-          elChargerV.innerText = '5.0V';
-          elChargerMode.innerText = 'تفاوض PD جارٍ...';
+          elChargerV.textContent = '5.0V';
+          elChargerMode.textContent = 'تفاوض PD جارٍ...';
           elChargerV.style.fill = '#eccc68';
           elChargerBox.setAttribute('stroke', '#eccc68');
 
-          elVbus.innerText = '5.0 V';
-          elIbat.innerText = '1.0 A';
-          elVsys.innerText = '4.0 V';
-          elPower.innerText = '5.0 W';
+          elVbus.textContent = '5.0 V';
+          elIbat.textContent = '1.0 A';
+          elVsys.textContent = '4.0 V';
+          elPower.textContent = '5.0 W';
 
           wVbus5v.style.opacity = '1';
           wVsys.style.opacity = '1';
@@ -572,19 +573,19 @@
           pdBlock.style.fill = '#423800';
 
           addLog("مرحلة 3: أرسل بلوك CC/PD PHY نبضات عبر خطوط CC للتعرف على قدرة الشاحن.", "warn");
-          addLog("يرد الشاحن بملف الطاقة المتوفر (PD Profile) للاتفاق على طلب 9V.", "warn");
+          addLog("الشاحن يرد عبر خط الـ CC بملف الإمكانيات (Source Capabilities: 9V/2A, 12V/1.5A).", "warn");
           break;
 
         case 4: // الشحن السريع المباشر 9V
-          elChargerV.innerText = '9.0V';
-          elChargerMode.innerText = 'شحن سريع (9V PD)';
+          elChargerV.textContent = '9.1V';
+          elChargerMode.textContent = 'شحن سريع (9V PD)';
           elChargerV.style.fill = '#ff007f';
           elChargerBox.setAttribute('stroke', '#ff007f');
 
-          elVbus.innerText = '9.0 V';
-          elIbat.innerText = '2.5 A';
-          elVsys.innerText = '4.2 V';
-          elPower.innerText = '22.5 W';
+          elVbus.textContent = '9.1 V';
+          elIbat.textContent = '2.5 A';
+          elVsys.textContent = '4.2 V';
+          elPower.textContent = '22.5 W';
 
           wVbusFast.style.opacity = '1';
           wVsys.style.opacity = '1';
@@ -595,10 +596,11 @@
 
           elBatBar.setAttribute('height', '75');
           elBatBar.setAttribute('y', '80');
-          elBatText.innerText = '4.2V - 75% (شحن سريع جدًا)';
+          elBatText.textContent = '4.2V - 75% (شحن سريع جدًا)';
 
-          addLog("مرحلة 4: تم قبول التفاوض! رفع الشاحن الخارجي الفولت إلى 9V.", "fast");
-          addLog("تم تحويل المسار إلى آيسي HL7132 المباشر لشحن البطارية بقدرة 22.5W وبأقل سخونة.", "fast");
+          addLog("مرحلة 4: اكتمل التفاوض بنجاح! رفع الشاحن جهد VBUS إلى 9V.", "fast");
+          addLog("قام آيسي SM5714 بتوجيه الجهد العالي مباشر إلى آيسي HL7132 (Direct Charger).", "fast");
+          addLog("تم تفعيل الشحن السريع المباشر لشحن البطارية بقدرة 22.5W وبأقل سخونة.", "fast");
           break;
       }
     }
@@ -607,12 +609,12 @@
       if (autoPlayTimer) {
         clearInterval(autoPlayTimer);
         autoPlayTimer = null;
-        document.getElementById('play-icon').innerText = '▶';
+        document.getElementById('play-icon').textContent = '▶';
         addLog("[AUTO] تم إيقاف التشغيل التلقائي.", "info");
         return;
       }
 
-      document.getElementById('play-icon').innerText = '⏸';
+      document.getElementById('play-icon').textContent = '⏸';
       let step = 0;
       setStage(0);
 
